@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Array Insertion Visualizer (Capacity 6)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e2e;
+            color: #cdd6f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 50px;
+        }
+
+        h2 { margin-bottom: 5px; }
+        p { color: #a6adc8; margin-bottom: 20px; }
+
+        .controls {
+            background-color: #313244;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        input {
+            padding: 8px;
+            width: 70px;
+            border-radius: 5px;
+            border: 1px solid #585b70;
+            background-color: #181825;
+            color: #cdd6f4;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        button {
+            padding: 8px 15px;
+            background-color: #a6e3a1;
+            color: #11111b;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { background-color: #94e2d5; }
+        button:disabled { background-color: #585b70; cursor: not-allowed; }
+
+        .array-container { display: flex; gap: 10px; }
+        .array-cell { display: flex; flex-direction: column; align-items: center; }
+        
+        .box {
+            width: 60px; height: 60px;
+            background-color: #45475a;
+            border: 2px solid #585b70; border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 24px; font-weight: bold;
+            transition: background-color 0.3s ease;
+        }
+
+        .index { margin-top: 10px; font-size: 14px; color: #bac2de; }
+
+        /* Highlight colors for animations */
+        .shifting { background-color: #f9e2af !important; border-color: #f9e2af; color: #11111b; }
+        .target { background-color: #f38ba8 !important; border-color: #f38ba8; color: #11111b; }
+        .inserted { background-color: #a6e3a1 !important; border-color: #a6e3a1; color: #11111b; }
+
+        #status {
+            margin-top: 30px; font-size: 18px;
+            font-family: monospace; min-height: 25px; color: #89b4fa;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>C++ Array Insertion Visualizer</h2>
+    <p>Simulating fixed-size array logic (Max Capacity: 6)</p>
+
+    <div class="controls">
+        <label>Index:</label>
+        <!-- CHANGE 1: max attribute is now 5 -->
+        <input type="number" id="input-index" value="1" min="0" max="5">
+
+        <label>Value:</label>
+        <input type="number" id="input-value" value="99">
+
+        <button id="insert-btn" onclick="startInsertion()">Insert Element</button>
+        <button id="reset-btn" onclick="resetArray()" style="background-color: #f38ba8;">Reset</button>
+    </div>
+
+    <div class="array-container" id="array-ui"></div>
+
+    <div id="status">Ready...</div>
+
+    <script>
+        // CHANGE 2: Max capacity is now 6
+        const MAX_CAPACITY = 6;
+        let currentSize = 4;
+        
+        // CHANGE 3: Array exactly matches 6 items
+        let array = [10, 20, 30, 40, null, null]; 
+
+        const arrayUI = document.getElementById("array-ui");
+        const statusText = document.getElementById("status");
+        const insertBtn = document.getElementById("insert-btn");
+
+        function drawArray() {
+            arrayUI.innerHTML = "";
+            for (let i = 0; i < MAX_CAPACITY; i++) {
+                // Better check for null/undefined
+                let val = (array[i] !== null && array[i] !== undefined) ? array[i] : "";
+                arrayUI.innerHTML += `
+                    <div class="array-cell">
+                        <div class="box" id="box-${i}">${val}</div>
+                        <div class="index">[${i}]</div>
+                    </div>
+                `;
+            }
+        }
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        async function startInsertion() {
+            let targetIndex = parseInt(document.getElementById("input-index").value);
+            let newValue = parseInt(document.getElementById("input-value").value);
+
+            if (currentSize >= MAX_CAPACITY) {
+                statusText.innerText = "Error: Array is full! (Capacity 6 reached)";
+                return;
+            }
+            if (targetIndex < 0 || targetIndex > currentSize) {
+                statusText.innerText = `Error: Cannot insert at index ${targetIndex}. Valid range: 0 to ${currentSize}`;
+                return;
+            }
+
+            insertBtn.disabled = true;
+
+            statusText.innerText = `Goal: Make room at index [${targetIndex}]...`;
+            document.getElementById(`box-${targetIndex}`).classList.add("target");
+            await sleep(1000);
+
+            for (let i = currentSize; i > targetIndex; i--) {
+                statusText.innerText = `Shifting element from [${i - 1}] to [${i}]...`;
+
+                let currentBox = document.getElementById(`box-${i}`);
+                let previousBox = document.getElementById(`box-${i - 1}`);
+
+                previousBox.classList.add("shifting");
+                currentBox.classList.add("shifting");
+                await sleep(800);
+
+                array[i] = array[i - 1];
+                currentBox.innerText = array[i];
+                previousBox.innerText = "";
+
+                await sleep(800);
+
+                previousBox.classList.remove("shifting");
+                currentBox.classList.remove("shifting");
+            }
+
+            statusText.innerText = `Inserting ${newValue} into index [${targetIndex}]...`;
+            array[targetIndex] = newValue;
+            let targetBox = document.getElementById(`box-${targetIndex}`);
+            targetBox.innerText = newValue;
+
+            targetBox.classList.remove("target");
+            targetBox.classList.add("inserted");
+
+            currentSize++;
+
+            await sleep(1000);
+            targetBox.classList.remove("inserted");
+            statusText.innerText = `Successfully inserted ${newValue}. Array size is now ${currentSize}.`;
+
+            insertBtn.disabled = false;
+        }
+
+        function resetArray() {
+            // CHANGE 4: Reset array now correctly has 6 elements total
+            array = [10, 20, 30, 40, 50, null];
+            currentSize = 5;
+            drawArray();
+            statusText.innerText = "Array reset.";
+        }
+
+        drawArray();
+    </script>
+</body>
+</html>
